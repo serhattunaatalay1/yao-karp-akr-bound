@@ -1,0 +1,260 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{An $\Omega(n^{7/5}(\log n)^{1/5})$ Randomized Query Lower Bound for Monotone Graph Properties}}
+\author{Serhat Tuna Atalay \\ \small Independent Researcher}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We improve the recent $\Omega(n^{7/5})$ randomized query complexity lower bound of Xiaoming Sun (\emph{arXiv:2612.06110}, December~2026) for nontrivial monotone graph properties on $n$ vertices to
+\[
+    R_{1/3}(f) = \Omega\bigl(n^{7/5}(\log n)^{1/5}\bigr) \qquad\text{and}\qquad R_0(f) = \Omega\bigl(n^{7/5}(\log n)^{1/5}\bigr).
+\]
+This strengthens the best known unconditional lower bound toward the randomized Aanderaa--Karp--Rosenberg (Yao--Karp) conjecture for both bounded-error ($R_{1/3}$) and zero-error ($R_0$) randomized algorithms. Our improvement replaces Sun's union-bound packing lemma (\emph{arXiv:2612.06110}, Lemma~12) with a degree-stratified probabilistic packing theorem that exploits both the total edge budget $|Z| \le 3t$ of the dual witness (already guaranteed by Sun's Lemma~6) and self-bounding concentration (Boucheron--Lugosi--Massart) for the number of non-conflicting columns under a random row injection. A standalone zero-dependency Python~3 verification script (\texttt{anc/verify.py}) certifies all elementary inequalities, exact rational binomial medians, $(1,0)$-self-bounding checks, asymptotic exponents, and direct packing beyond Sun's Lemma~12 threshold.
+\end{abstract}
+
+\section{Introduction}
+The randomized Aanderaa--Karp--Rosenberg (AKR) conjecture---also known as the Yao--Karp conjecture---posits that every nontrivial monotone property $f$ of undirected simple graphs on $n$ vertices has bounded-error randomized query complexity $R_{1/3}(f) = \Omega(n^2)$~\cite{Yao77,ABKRT21}. Progress over the past five decades advanced through Yao's $\Omega(n(\log n)^{1/12})$ for $R_0$~\cite{Yao91}, King's $\Omega(n^{5/4})$~\cite{King91}, Hajnal's $\Omega(n^{4/3})$~\cite{Hajnal91}, and Chakrabarti and Khot's $\Omega(n^{4/3}(\log n)^{1/3})$ for $R_0$~\cite{CK07}.
+
+Recently, Xiaoming Sun~\cite{Sun26} broke the 35-year $\Omega(n^{4/3})$ exponent barrier, proving $R_{1/3}(f) = \Omega(n^{7/5})$ and $R_0(f) = \Omega(n^{7/5})$ by combining Yao's degree bound, a checkerboard corner-extraction argument for balanced bipartite graph properties, a probabilistic packing lemma (Lemma~12 of~\cite{Sun26}), and Gr\"oger's split reduction.
+
+In this note we perform the analogue of the Chakrabarti--Khot packing refinement on Sun's framework---simultaneously valid for both two-sided bounded-error $R_{1/3}$ and zero-error $R_0$---and obtain a strict logarithmic improvement.
+
+\begin{theorem}[Bipartite graph properties]\label{thm:bipartite}
+Fix constants $0 < \alpha \le \beta$, and let $m, n$ be positive integers with $\alpha \le m/n \le \beta$. For every nontrivial monotone bipartite graph property $g : \{0,1\}^{[m]\times [n]} \to \{0,1\}$,
+\[
+    R_{1/3}(g) = \Omega_{\alpha,\beta}\bigl(n^{7/5}(\log n)^{1/5}\bigr)
+    \qquad\text{and}\qquad
+    R_0(g) = \Omega_{\alpha,\beta}\bigl(n^{7/5}(\log n)^{1/5}\bigr).
+\]
+\end{theorem}
+
+\begin{theorem}[General graph properties]\label{thm:general}
+For every nontrivial monotone property $f$ of undirected simple graphs on $n$ vertices,
+\[
+    R_{1/3}(f) = \Omega\bigl(n^{7/5}(\log n)^{1/5}\bigr)
+    \qquad\text{and}\qquad
+    R_0(f) = \Omega\bigl(n^{7/5}(\log n)^{1/5}\bigr).
+\]
+\end{theorem}
+
+\paragraph{Where Sun's Lemma~12 loses a $(\log n)^{1/5}$ factor.}
+In~\cite[Sections~3--5]{Sun26}, given a balanced bipartite property $g$ with query budget $t \ge R_{1/3}(g)$, $T := \max\{t, n\}$, and $x := T/n$, assuming only $x^2 = o(n)$, Sun constructs a bipartite restriction $\tilde{h}$ on a rectangle $[p'] \times [q]$ with $p', q = \Theta_{\alpha,\beta}(n)$ and two nonempty witnesses $E, Z \subseteq [p'] \times [q]$ with $\tilde{h}(E) = \tilde{h}^*(Z) = 1$ satisfying:
+\begin{equation}\label{eq:witness_params}
+\begin{aligned}
+    a &:= |\mathrm{rows}(E)| = O(x), & b &:= \Delta_{\mathrm{row}}(E) = O(x^2), & |E| &\le ab = O(x^3), \\
+    \ell &:= |\mathrm{cols}(Z)| \le \lceil q/2 \rceil, & d &:= \Delta_{\mathrm{col}}(Z) = O(x^2), & |Z| &\le 3t \le 3T = O(nx),
+\end{aligned}
+\end{equation}
+such that no independent row and column relabeling of $Z$ is disjoint from $E$~\cite[Lemma~3]{Sun26}. Note that $|Z| \le 3t$ is already guaranteed directly by~\cite[Lemma~6]{Sun26} applied to the restriction of $\tilde{h}^*$.
+
+Sun's Lemma~12 treats all $\ell$ active columns of $Z$ as having worst-case degree $d = O(x^2)$ and bounds the forbidden column set linearly by $|F(j)| \le |S_j|\cdot b$, requiring $k-1 = \lceil (q-\ell+1)/b \rceil - 1$ collisions at most; this stalls at $abd = \Omega(n^2)$, i.e.\ $x = \Omega(n^{2/5})$. By instead stratifying $\mathrm{cols}(Z)$ into heavy and light columns using $|Z| \le 3T$ (so at most $q^{7/8}$ columns are heavy) and bounding the surviving column count for each heavy column via Jensen's inequality plus $(1,0)$-self-bounding concentration, we allow up to $\Theta(\log n)$ expected edge collisions per heavy column while still leaving $\Omega(q^{15/16}) \gg q^{7/8}$ valid columns for greedy placement.
+
+\section{Degree-Stratified Packing Theorem}
+
+\begin{theorem}[Strengthened packing obstruction]\label{thm:packing}
+Fix constants $c_1, C_1, C_a, C_b, C_d > 0$. Let $p', q$ satisfy $c_1 n \le p', q \le C_1 n$, and let $T = x n \ge n$. Suppose $E, Z \subseteq [p'] \times [q]$ are nonempty subsets whose parameters satisfy
+\[
+    a := |\mathrm{rows}(E)| \le C_a x, \quad
+    b := \Delta_{\mathrm{row}}(E) \le C_b x^2, \quad
+    \ell := |\mathrm{cols}(Z)| \le \lceil q/2 \rceil, \quad
+    d := \Delta_{\mathrm{col}}(Z) \le C_d x^2, \quad
+    |Z| \le 3T.
+\]
+There exists a constant $c_0 > 0$ (depending only on $c_1, C_1, C_a, C_b, C_d$) such that for all sufficiently large $n$, if $x \le c_0\, n^{2/5}(\log n)^{1/5}$, then $E$ and $Z$ pack (i.e.\ there exist permutations of $[p']$ and $[q]$ mapping $Z$ to a subset disjoint from $E$).
+
+Consequently, if $E$ and $Z$ do not pack, then $x = \Omega\bigl(n^{2/5}(\log n)^{1/5}\bigr)$.
+\end{theorem}
+
+\begin{proof}
+Assume for contradiction that $x \le c_0\, n^{2/5}(\log n)^{1/5}$ and $E, Z$ do not pack. Throughout, all asymptotic bounds hold for sufficiently large $n$ (with implicit constants depending only on $c_1, C_1, C_a, C_b, C_d$), and $\ln$ denotes the natural logarithm.
+
+\paragraph{Step 1: Forced lower bound on $a$.}
+If $ab \le q - \ell$, then $|\mathrm{cols}(E)| \le |E| \le ab \le q - \ell$, leaving at least $\ell$ completely empty columns in $E$. Mapping $\mathrm{cols}(Z)$ injectively into those empty columns packs $E$ and $Z$, a contradiction. Therefore,
+\[
+    ab \ge q - \ell + 1 \ge q - \lceil q/2 \rceil + 1 \ge \frac{q}{2} = \Omega(n).
+\]
+Using $b \le C_b x^2 \le C_b c_0^2 n^{4/5}(\log n)^{2/5}$, we obtain
+\begin{equation}\label{eq:a_lower}
+    a \ge \frac{q}{2b} = \Omega\left(\frac{n}{x^2}\right) = \Omega\bigl(n^{1/5}(\log n)^{-2/5}\bigr),
+\end{equation}
+and also $a \le C_a x = o(n) < p'$. (Note further that $C_a C_b x^3 \ge ab \ge q/2 = \Omega(n)$ forces $x = \Omega(n^{1/3}) \gg 1$, so in the application to~\cite{Sun26} we automatically have $T = t$.)
+
+\paragraph{Step 2: Degree stratification of $\mathrm{cols}(Z)$.}
+For each $j \in \mathrm{cols}(Z)$, let $N_Z(j) \subseteq [p']$ be its row neighborhood and $d_j := |N_Z(j)| \le d$. Define the degree threshold
+\[
+    D_0 := \frac{3T}{q}\cdot q^{1/8} = \Theta(x\cdot n^{1/8}),
+\]
+and partition $\mathrm{cols}(Z) = J_{\mathrm{heavy}} \sqcup J_{\mathrm{light}}$, where
+\[
+    J_{\mathrm{heavy}} := \{j \in \mathrm{cols}(Z) : d_j > D_0\},
+    \qquad
+    J_{\mathrm{light}} := \{j \in \mathrm{cols}(Z) : d_j \le D_0\}.
+\]
+Since $\sum_{j \in \mathrm{cols}(Z)} d_j = |Z| \le 3T$ and every $j \in J_{\mathrm{heavy}}$ satisfies $d_j > D_0$, Markov's inequality gives
+\begin{equation}\label{eq:heavy_count}
+    |J_{\mathrm{heavy}}| < \frac{3T}{D_0} = q^{7/8}.
+\end{equation}
+
+\paragraph{Step 3: Random row injection and light columns.}
+Choose an injection $\sigma : \mathrm{rows}(E) \to [p']$ uniformly at random among all $p'(p'-1)\cdots(p'-a+1)$ injections. For each $j \in \mathrm{cols}(Z)$, define
+\[
+    S_j := \{r \in \mathrm{rows}(E) : \sigma(r) \in N_Z(j)\},
+    \qquad
+    F(j) := \bigcup_{r \in S_j} N_E(r),
+    \qquad
+    X_j := q - |F(j)|,
+\]
+where $N_E(r) \subseteq [q]$ is the column neighborhood of row $r$ in $E$. Placing $E$'s active rows at $\sigma(\mathrm{rows}(E))$ (equivalently relabeling $Z$'s rows by an extension of $\sigma^{-1}$), a column $c \in [q]$ is conflict-free for column $j$ of $Z$ if and only if $c \in [q] \setminus F(j)$; hence $X_j$ is the exact number of valid target columns for $j$.
+
+For every $j \in \mathrm{cols}(Z)$, $|S_j| \sim \mathrm{Hypergeometric}(p', d_j, a)$ has mean $\mu_j := a d_j / p'$. For any light column $j \in J_{\mathrm{light}}$,
+\[
+    \mu_j \le \frac{a D_0}{p'} = O\left(\frac{x^2 n^{1/8}}{n}\right) = O\bigl(n^{-3/40}(\log n)^{2/5}\bigr) = o(1).
+\]
+For $k_L := 60$, a union bound over all $\binom{d_j}{60}$ subsets of $N_Z(j)$ of size $60$ (each contained in $\sigma(\mathrm{rows}(E))$ with probability $\prod_{i=0}^{59}\frac{a-i}{p'-i} \le (a/p')^{60}$) gives
+\begin{equation}\label{eq:light_tail}
+    \Pr\bigl[|S_j| \ge 60\bigr] \le \binom{d_j}{60}\left(\frac{a}{p'}\right)^{60} \le \left(\frac{e\mu_j}{60}\right)^{60} = O\bigl(n^{-9/2}(\log n)^{24}\bigr) \le q^{-4}.
+\end{equation}
+Whenever $|S_j| < 60$, we have $|F(j)| \le 60b = O(n^{4/5}(\log n)^{2/5}) = o(q)$, so for sufficiently large $n$,
+\[
+    X_j = q - |F(j)| \ge q - 60b > \lceil q/2 \rceil \ge \ell.
+\]
+
+\paragraph{Step 4: Stochastic dominance from hypergeometric to i.i.d.\ Bernoulli (heavy columns).}
+Fix $j \in J_{\mathrm{heavy}}$. Set $\Delta := \sqrt{16\mu_j \ln q} + 16\ln q$ and
+\[
+    k_0 := \lceil \mu_j + \Delta \rceil \in \mathbb{Z}_{\ge 1}, \qquad p_1 := \frac{k_0}{a}.
+\]
+Using~\eqref{eq:a_lower} and $d_j \le d = O(n^{4/5}(\log n)^{2/5})$, we have
+\[
+    p_1 \le \frac{d_j}{p'} + \sqrt{\frac{16 d_j \ln q}{a p'}} + \frac{16\ln q + 1}{a} = O\bigl(n^{-1/5}(\log n)^{7/5}\bigr) = o(1).
+\]
+Hence $1 \le k_0 < a$ and $p_1 \le 1/10$ for sufficiently large $n$.
+
+\begin{enumerate}
+    \item \emph{Hypergeometric Chernoff bound.} By Hoeffding's convex comparison between hypergeometric and binomial distributions~\cite{Hoeffding63}, the moment generating function of $|S_j|$ is bounded above by that of $\mathrm{Bin}(a, d_j/p')$. By the standard Bennett/Chernoff inequality $(1+\delta)\ln(1+\delta)-\delta \ge \frac{\delta^2}{2+\frac{2}{3}\delta}$ ($\delta \ge 0$),
+    \[
+        \Pr\bigl[|S_j| > k_0\bigr] \le \Pr\bigl[|S_j| \ge \mu_j + \Delta\bigr] \le \exp\left(-\frac{\Delta^2}{2\mu_j + \frac{2}{3}\Delta}\right) \le \exp\left(-\frac{\Delta^2}{2\mu_j + \Delta}\right) \le q^{-4},
+    \]
+    since $\Delta^2 = 16\mu_j\ln q + 32\ln q\sqrt{16\mu_j\ln q} + 256(\ln q)^2 > 4\ln q\,(2\mu_j + \Delta)$.
+
+    \item \emph{Coupling to independent Bernoulli sampling.} Let $S_{\mathrm{iid}} \subseteq \mathrm{rows}(E)$ include each $r \in \mathrm{rows}(E)$ independently with probability $p_1 = k_0/a$. Because $|S_{\mathrm{iid}}| \sim \mathrm{Bin}(a, k_0/a)$ has integer mean $k_0 \in \{1,\dots,a-1\}$, the Kaas--Buhrman binomial median theorem~\cite{KB80} yields $\Pr[|S_{\mathrm{iid}}| \ge k_0] \ge 1/2$.
+
+    By permutation invariance of $\sigma$ on $\mathrm{rows}(E)$, conditioned on $|S_j| = m$, the set $S_j$ is uniformly distributed among all $m$-element subsets of $\mathrm{rows}(E)$; the same holds for $S_{\mathrm{iid}}$ conditioned on $|S_{\mathrm{iid}}| = m$. Let $S_0$ be a uniformly random $k_0$-element subset of $\mathrm{rows}(E)$. For any \emph{increasing} event $\mathcal{E} \subseteq 2^{\mathrm{rows}(E)}$,
+    \[
+        \Pr[S_j \in \mathcal{E}] \le \Pr[|S_j| > k_0] + \sum_{m=0}^{k_0} \Pr[|S_j|=m]\Pr[S_0 \in \mathcal{E}] \le q^{-4} + \Pr[S_0 \in \mathcal{E}],
+    \]
+    and
+    \[
+        \Pr[S_{\mathrm{iid}} \in \mathcal{E}] \ge \sum_{m=k_0}^{a} \Pr[|S_{\mathrm{iid}}|=m]\Pr[S_0 \in \mathcal{E}] = \Pr[|S_{\mathrm{iid}}| \ge k_0]\Pr[S_0 \in \mathcal{E}] \ge \frac{1}{2}\Pr[S_0 \in \mathcal{E}].
+    \]
+    Combining both inequalities gives, for every increasing event $\mathcal{E} \subseteq 2^{\mathrm{rows}(E)}$,
+    \begin{equation}\label{eq:dominance}
+        \Pr[S_j \in \mathcal{E}] \le q^{-4} + 2\Pr[S_{\mathrm{iid}} \in \mathcal{E}].
+    \end{equation}
+\end{enumerate}
+
+\paragraph{Step 5: Expected available columns via Jensen's inequality.}
+For each column $c \in [q]$, let $s_c := |N_E(c)|$, and let $\bar{s} := \frac{1}{q}\sum_{c=1}^q s_c = |E|/q \le ab/q$. Under $S_{\mathrm{iid}}$, column $c$ avoids $F(j)$ with probability $(1-p_1)^{s_c}$. Since $s \mapsto (1-p_1)^s$ is convex on $[0,\infty)$, Jensen's inequality gives
+\[
+    \mathbb{E}\bigl[X_j(S_{\mathrm{iid}})\bigr] = \sum_{c=1}^q (1-p_1)^{s_c} \ge q\,(1-p_1)^{\bar{s}} \ge q\,e^{-1.1 p_1 \bar{s}},
+\]
+using $1-p_1 \ge e^{-1.1 p_1}$ for $p_1 \in [0, 1/10]$. Expanding $p_1 \bar{s}$ via $\bar{s} \le ab/q$:
+\[
+    p_1 \bar{s} \le \frac{d_j ab}{p' q} + \sqrt{\frac{16 d_j a b^2 \ln q}{p' q^2}} + \frac{(16\ln q + 1)b}{q}.
+\]
+The second term is $O\bigl(\sqrt{x^7 \ln n / n^3}\bigr) = O\bigl(n^{-1/10}(\log n)^{6/5}\bigr) = o(1)$, and the third term is $O\bigl(x^2 \ln n / n\bigr) = O\bigl(n^{-1/5}(\log n)^{7/5}\bigr) = o(1)$. For the first term,
+\[
+    \frac{d_j ab}{p' q} \le \frac{C_a C_b C_d\, x^5}{c_1^2 n^2} \le \frac{C_a C_b C_d\, c_0^5}{c_1^2}\log n.
+\]
+Choosing $c_0 > 0$ sufficiently small so that $\frac{C_a C_b C_d\, c_0^5}{c_1^2}\log n \le \frac{1}{20}\ln q$ for all large $n$, we obtain $1.1 p_1 \bar{s} \le \frac{1.1}{20}\ln q + o(1) \le \frac{1}{16}\ln q$, and therefore
+\begin{equation}\label{eq:exp_Xj}
+    \mathbb{E}\bigl[X_j(S_{\mathrm{iid}})\bigr] \ge q^{15/16}.
+\end{equation}
+
+\paragraph{Step 6: Self-bounding concentration.}
+Define $g : 2^{\mathrm{rows}(E)} \to \mathbb{R}_{\ge 0}$ by
+\[
+    g(S) := \frac{1}{b}\left|\bigcup_{r \in S} N_E(r)\right| = \frac{q - X_j(S)}{b}.
+\]
+We verify that $g$ is $(1,0)$-self-bounding on the product space $\{0,1\}^{\mathrm{rows}(E)}$:
+\begin{enumerate}
+    \item For every $S \subseteq \mathrm{rows}(E)$ and every $r \in \mathrm{rows}(E)$,
+    \[
+        0 \le g(S) - g(S \setminus \{r\}) = \frac{1}{b}\left|N_E(r) \setminus \bigcup_{r' \in S \setminus \{r\}} N_E(r')\right| \le \frac{|N_E(r)|}{b} \le 1.
+    \]
+    \item Every column $c \in \bigcup_{r \in S} N_E(r)$ is uniquely covered by at most one $r \in S$, so
+    \[
+        \sum_{r \in \mathrm{rows}(E)} \bigl(g(S) - g(S \setminus \{r\})\bigr) \le \frac{1}{b}\left|\bigcup_{r \in S} N_E(r)\right| = g(S).
+    \]
+\end{enumerate}
+Set $u := \frac{1}{2b}\mathbb{E}[X_j(S_{\mathrm{iid}})]$. By~\eqref{eq:exp_Xj}, $u \ge \frac{q^{15/16}}{2b}$, while $\mathbb{E}[g(S_{\mathrm{iid}})] \le q/b$ and $u \le q/(2b)$, so $2\mathbb{E}[g(S_{\mathrm{iid}})] + \frac{2}{3}u \le \frac{7q}{3b} < \frac{3q}{b}$. Applying the Boucheron--Lugosi--Massart upper-tail inequality for self-bounding functions~\cite[Theorem~1]{BLM00},~\cite[Theorem~6.12]{BLM13}:
+\begin{align*}
+    \Pr\Bigl[X_j(S_{\mathrm{iid}}) \le \tfrac{1}{2}\mathbb{E}[X_j(S_{\mathrm{iid}})]\Bigr]
+    &= \Pr\bigl[g(S_{\mathrm{iid}}) - \mathbb{E}[g(S_{\mathrm{iid}})] \ge u\bigr] \\
+    &\le \exp\left(-\frac{u^2}{2\mathbb{E}[g(S_{\mathrm{iid}})] + \frac{2}{3}u}\right)
+    \le \exp\left(-\frac{q^{7/8}}{12b}\right).
+\end{align*}
+Since $b = O(n^{4/5}(\log n)^{2/5})$, the exponent satisfies
+\[
+    \frac{q^{7/8}}{12b} = \Omega\bigl(n^{3/40}(\log n)^{-2/5}\bigr) \gg 10\ln q.
+\]
+The event $\mathcal{E} := \{S \subseteq \mathrm{rows}(E) : X_j(S) \le \frac{1}{2}q^{15/16}\}$ is increasing (adding rows to $S$ can only enlarge $\bigcup_{r \in S} N_E(r)$ and shrink $X_j(S)$) and contained in $\{S : X_j(S) \le \frac{1}{2}\mathbb{E}[X_j(S_{\mathrm{iid}})]\}$. By~\eqref{eq:dominance}, for all large $n$,
+\begin{equation}\label{eq:heavy_tail}
+    \Pr\Bigl[X_j(S_j) \le \tfrac{1}{2}q^{15/16}\Bigr] \le q^{-4} + 2\exp\Bigl(-\Omega\bigl(n^{3/40}(\log n)^{-2/5}\bigr)\Bigr) \le 2q^{-4}.
+\end{equation}
+
+\paragraph{Step 7: Union bound and two-stage greedy packing.}
+Summing~\eqref{eq:heavy_tail} over $j \in J_{\mathrm{heavy}}$ and~\eqref{eq:light_tail} over $j \in J_{\mathrm{light}}$ (using $|J_{\mathrm{heavy}}|, |J_{\mathrm{light}}| < q$), the probability that any column fails its guarantee is at most
+\[
+    |J_{\mathrm{heavy}}|\cdot 2q^{-4} + |J_{\mathrm{light}}|\cdot q^{-4} < 3q^{-3} < 1.
+\]
+Hence there exists a row injection $\sigma : \mathrm{rows}(E) \to [p']$ such that:
+\begin{enumerate}
+    \item Every $j \in J_{\mathrm{heavy}}$ satisfies $X_j > \frac{1}{2}q^{15/16} > q^{7/8} > |J_{\mathrm{heavy}}|$ (for large $n$, by~\eqref{eq:heavy_count}).
+    \item Every $j \in J_{\mathrm{light}}$ satisfies $X_j \ge \ell$.
+\end{enumerate}
+Assign target columns to $\mathrm{cols}(Z)$ greedily in two stages: first assign the $|J_{\mathrm{heavy}}|$ heavy columns one by one (at each step at most $|J_{\mathrm{heavy}}|-1$ columns are occupied, so at least one conflict-free column remains); second assign the remaining $\ell - |J_{\mathrm{heavy}}|$ light columns one by one (at each step at most $\ell - 1$ columns are occupied, and each light column has at least $\ell$ conflict-free columns). Extending $\sigma$ arbitrarily to a permutation of $[p']$ and the column assignment to a permutation of $[q]$ yields a packing of $E$ and $Z$, a contradiction.
+\end{proof}
+
+\section{Proofs of Theorems~\ref{thm:bipartite} and~\ref{thm:general}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bipartite}]
+Let $t = R_{1/3}(g)$, $T = \max\{t, n\}$, and $x = T/n$. If $t > c_0 n^{7/5}(\log n)^{1/5}$ the bound holds. Otherwise $x \le c_0 n^{2/5}(\log n)^{1/5}$, which satisfies $x^2 = O(n^{4/5}(\log n)^{2/5}) = o(n)$. As verified directly in~\cite[Sections~3--5]{Sun26}, Lemmas~6--11 and the restriction construction in Section~5 rely solely on $x^2 = o(n)$ and produce a bipartite restriction $\tilde{h}$ on $[p'] \times [q]$ ($p', q = \Theta_{\alpha,\beta}(n)$) together with nonempty witnesses $E, Z$ satisfying~\eqref{eq:witness_params} that cannot pack by~\cite[Lemma~3]{Sun26}. Applying Theorem~\ref{thm:packing} (instead of~\cite[Lemma~12]{Sun26}) yields a contradiction for sufficiently large $n$. Thus $R_{1/3}(g) = \Omega_{\alpha,\beta}(n^{7/5}(\log n)^{1/5})$. The zero-error bound follows immediately from $R_{1/3}(g) \le 3R_0(g) + 1$~\cite[Section~1]{Sun26}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:general}]
+Apply Gr\"oger's split reduction verbatim as in~\cite[Section~6]{Sun26}: partition $V$ into $A, B$ of sizes $\lfloor n/2 \rfloor$ and $\lceil n/2 \rceil$, fix $A$ to a clique and $B$ to an independent set, and leave cross edges free. If the restricted property is constant (accepts empty or rejects full),~\cite[Lemmas~4 and~13]{Sun26} give $R_{1/3}(f) = \Omega(n^{3/2}) \gg \Omega(n^{7/5}(\log n)^{1/5})$. Otherwise the restriction is a nontrivial monotone bipartite graph property on $\lfloor n/2 \rfloor \times \lceil n/2 \rceil$, so Theorem~\ref{thm:bipartite} (with $\alpha = 1/2, \beta = 1$) and~\cite[Lemma~4]{Sun26} give $R_{1/3}(f) = \Omega(n^{7/5}(\log n)^{1/5})$, and hence $R_0(f) = \Omega(n^{7/5}(\log n)^{1/5})$.
+\end{proof}
+
+\begin{remark}[Sharpness of the packing step]
+The $(\log n)^{1/5}$ factor is asymptotically tight within this packing paradigm (matching the coupon-collector threshold where $d a b / (p' q) = \Theta(\log n)$). Improving the exponent beyond $7/5$ requires either strengthening Yao's $\Delta = O(x^2)$ degree bound or extracting structurally richer witnesses.
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{ABKRT21} S.~Aaronson, S.~Ben-David, R.~Kothari, S.~Rao, and A.~Tal, \emph{Degree vs.\ approximate degree and quantum implications of Huang's sensitivity theorem}, STOC 2021.
+\bibitem{BLM00} S.~Boucheron, G.~Lugosi, and P.~Massart, \emph{A sharp concentration inequality with applications}, Random Structures \& Algorithms 16(3):277--292, 2000.
+\bibitem{BLM13} S.~Boucheron, G.~Lugosi, and P.~Massart, \emph{Concentration Inequalities: A Nonasymptotic Theory of Independence}, Oxford University Press, 2013.
+\bibitem{CK07} A.~Chakrabarti and S.~Khot, \emph{Improved lower bounds on the randomized complexity of graph properties}, Random Structures \& Algorithms 30(4):427--440, 2007 (preliminary version in ICALP 2001).
+\bibitem{Hajnal91} P.~Hajnal, \emph{An $\Omega(n^{4/3})$ lower bound on the randomized complexity of graph properties}, Combinatorica 11:131--143, 1991.
+\bibitem{Hoeffding63} W.~Hoeffding, \emph{Probability inequalities for sums of bounded random variables}, J.\ Amer.\ Stat.\ Assoc.\ 58(301):13--30, 1963.
+\bibitem{KB80} R.~Kaas and J.~M.~Buhrman, \emph{Mean, median and mode in binomial distributions}, Statistica Neerlandica 34(1):13--18, 1980.
+\bibitem{King91} V.~King, \emph{An $\Omega(n^{5/4})$ lower bound on the randomized complexity of graph properties}, Combinatorica 11(1):23--32, 1991.
+\bibitem{Sun26} X.~Sun, \emph{An $\Omega(n^{7/5})$ randomized query lower bound for monotone graph properties}, arXiv:2612.06110v1, December 3, 2026.
+\bibitem{Yao77} A.~C.-C.~Yao, \emph{Probabilistic computations: Toward a unified measure of complexity}, FOCS 1977, pp.\ 222--227.
+\bibitem{Yao91} A.~C.-C.~Yao, \emph{Lower bounds to randomized algorithms for graph properties}, J.\ Comput.\ Syst.\ Sci.\ 42:267--287, 1991.
+\end{thebibliography}
+
+\end{document}
